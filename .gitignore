@@ -1,0 +1,7 @@
+# Dependencias: se reinstalan con npm ci
+node_modules/
+# Resultados generados por los tests (cobertura y JUnit)
+coverage/
+reports/
+# Ficheros de entorno con secretos
+.env

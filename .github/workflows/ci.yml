@@ -1,0 +1,83 @@
+# Workflow de GitHub Actions de la API de notas: equivalente al Jenkinsfile.
+# Dos jobs: test (tests, cobertura y calidad) y docker (imagen, seguridad y publicación).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Subir la imagen a DockerHub'
+        type: boolean
+        default: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # historial completo: SonarQube lo necesita para saber qué código es nuevo
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+
+      # Análisis de SonarQube Cloud (secret SONAR_TOKEN y variables SONAR_ORGANIZATION y SONAR_PROJECT_KEY).
+      - name: Análisis de calidad
+        uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+
+      - name: Guardar resultados de test
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: resultados-tests
+          path: |
+            reports/
+            coverage/lcov-report/
+
+  docker:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      IMAGEN: ${{ vars.IMAGEN }}
+      VERSION: gha-${{ github.run_number }}   # sin latest: esa etiqueta es solo de Jenkins
+      PUBLICAR: ${{ github.event_name == 'push' || inputs.publicar }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build imagen
+        run: docker build -t "$IMAGEN:$VERSION" .
+
+      # Trivy sobre la imagen antes de publicar. Acción fijada por el SHA del commit de v0.36.0.
+      - name: Seguridad (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGEN }}:${{ env.VERSION }}
+          version: v0.76.2
+          severity: CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+
+      - name: Login en DockerHub
+        if: env.PUBLICAR == 'true'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Publicar
+        if: env.PUBLICAR == 'true'
+        run: docker push "$IMAGEN:$VERSION"

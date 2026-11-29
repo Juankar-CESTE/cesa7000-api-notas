@@ -1,0 +1,15 @@
+# Lo que NO se envía al contexto de "docker build": build más rápido e imagen más pequeña.
+
+# Dependencias locales: la imagen las instala con npm ci
+node_modules
+# Historial de Git y workflows de Actions: no hacen falta dentro de la imagen
+.git
+.github
+# Tests e informes generados
+tests
+coverage
+reports
+# Documentación y configuración de análisis
+*.md
+sonar-project.properties
+Jenkinsfile
