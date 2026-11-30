@@ -17,8 +17,8 @@ pipeline {
   }
 
   environment {
-    // TODO: usuario de Docker Hub en minúsculas y nombre de la imagen de vuestro proyecto.
-    IMAGEN  = 'usuario/api-notas'
+    // Usuario de Docker Hub en minúsculas y nombre de la imagen.
+    IMAGEN  = 'juankaruva/api-notas'
     VERSION = "1.0.${env.BUILD_NUMBER}"
   }
 
