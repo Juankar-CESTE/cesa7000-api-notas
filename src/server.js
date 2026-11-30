@@ -1,11 +1,18 @@
 const http = require('http');
-const { media, aprobado, calificacion } = require('./notas');
+const { mediaExacta, media, aprobado, calificacion } = require('./notas');
 
 const PORT = process.env.PORT || 3000;
 
 function responder(res, estado, datos) {
   res.writeHead(estado, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(datos));
+}
+
+// Devuelve el valor de un parámetro, o null si no viene. Si viene repetido, es un error (NOTAS-3, decisión 3).
+function leerUnico(url, nombre) {
+  const valores = url.searchParams.getAll(nombre);
+  if (valores.length > 1) throw new Error(`Parámetro repetido: ${nombre}`);
+  return valores.length === 1 ? valores[0] : null;
 }
 
 // Convierte un texto en número. Solo acepta enteros o decimales con punto (7, 6.5).
@@ -24,14 +31,16 @@ const server = http.createServer((req, res) => {
 
   try {
     if (url.pathname === '/media') {
-      const texto = (url.searchParams.get('notas') || '').trim();
+      const texto = (leerUnico(url, 'notas') || '').trim();
       const notas = texto === '' ? [] : texto.split(',').map(leerNumero);
-      const resultado = media(notas);
-      return responder(res, 200, { media: resultado, aprobado: aprobado(resultado) });
+      const exacta = mediaExacta(notas);
+      return responder(res, 200, { media: media(notas), aprobado: aprobado(exacta) });
     }
 
     if (url.pathname === '/calificacion') {
-      const nota = leerNumero(url.searchParams.get('nota'));
+      const valor = leerUnico(url, 'nota');
+      if (valor === null) throw new Error('Falta el parámetro nota');
+      const nota = leerNumero(valor);
       return responder(res, 200, { nota, calificacion: calificacion(nota) });
     }
 
