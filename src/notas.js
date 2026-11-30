@@ -6,13 +6,19 @@ function validarNota(nota) {
   }
 }
 
-function media(notas) {
+// Media sin redondear: es la que decide si se aprueba (NOTAS-3, decisión 1).
+function mediaExacta(notas) {
   if (!Array.isArray(notas) || notas.length === 0) {
     throw new Error('Hace falta al menos una nota');
   }
   notas.forEach(validarNota);
   const suma = notas.reduce((total, nota) => total + nota, 0);
-  return Math.round((suma / notas.length) * 100) / 100;
+  return suma / notas.length;
+}
+
+// Media a dos decimales, para mostrar.
+function media(notas) {
+  return Math.round(mediaExacta(notas) * 100) / 100;
 }
 
 function aprobado(nota) {
@@ -29,4 +35,4 @@ function calificacion(nota) {
   return 'Sobresaliente';
 }
 
-module.exports = { media, aprobado, calificacion };
+module.exports = { media, mediaExacta, aprobado, calificacion };
