@@ -1,5 +1,6 @@
 # Workflow de GitHub Actions de la API de notas: equivalente al Jenkinsfile.
 # Dos jobs: test (tests, cobertura y calidad) y docker (imagen, seguridad y publicación).
+# Una etapa en rojo detiene las siguientes. Solo se publica desde main.
 name: CI
 
 on:
@@ -10,13 +11,18 @@ on:
   workflow_dispatch:
     inputs:
       publicar:
-        description: 'Subir la imagen a DockerHub'
+        description: 'Subir la imagen a DockerHub (solo desde main)'
         type: boolean
         default: true
+
+# El token del workflow solo puede leer el repositorio.
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,6 +35,7 @@ jobs:
       - run: npm test
 
       # Análisis de SonarQube Cloud (secret SONAR_TOKEN y variables SONAR_ORGANIZATION y SONAR_PROJECT_KEY).
+      # qualitygate.wait hace que el paso espere el veredicto y falle si el Quality Gate está en rojo.
       - name: Análisis de calidad
         uses: SonarSource/sonarqube-scan-action@v8
         env:
@@ -37,6 +44,8 @@ jobs:
           args: >
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
 
       - name: Guardar resultados de test
         if: always()
@@ -51,14 +60,16 @@ jobs:
     needs: test
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       IMAGEN: ${{ vars.IMAGEN }}
       VERSION: gha-${{ github.run_number }}   # sin latest: esa etiqueta es solo de Jenkins
-      PUBLICAR: ${{ github.event_name == 'push' || inputs.publicar }}
+      PUBLICAR: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publicar) }}
     steps:
       - uses: actions/checkout@v6
 
       - name: Build imagen
+        id: imagen
         run: docker build -t "$IMAGEN:$VERSION" .
 
       # Trivy sobre la imagen antes de publicar. Acción fijada por el SHA del commit de v0.36.0.
@@ -70,6 +81,26 @@ jobs:
           severity: CRITICAL
           exit-code: '1'
           ignore-unfixed: true
+
+      # Mismo análisis en JSON, como evidencia. Se genera también si el paso anterior ha fallado.
+      - name: Informe de Trivy (JSON)
+        if: ${{ !cancelled() && steps.imagen.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGEN }}:${{ env.VERSION }}
+          version: v0.76.2
+          severity: CRITICAL
+          ignore-unfixed: true
+          format: json
+          output: trivy.json
+          skip-setup-trivy: true
+
+      - name: Guardar informe de Trivy
+        if: ${{ !cancelled() && steps.imagen.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-trivy
+          path: trivy.json
 
       - name: Login en DockerHub
         if: env.PUBLICAR == 'true'
