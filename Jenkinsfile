@@ -28,9 +28,13 @@ pipeline {
   }
 
   stages {
+    // Clonar: checkout scm no rellena env.GIT_BRANCH en este job, así que se copia del resultado (lo usa Publicar).
     stage('Clonar') {
       steps {
-        checkout scm
+        script {
+          def scmVars = checkout scm
+          env.GIT_BRANCH = scmVars.GIT_BRANCH
+        }
       }
     }
 
@@ -77,8 +81,19 @@ pipeline {
     }
 
     // Seguridad: Trivy analiza la imagen antes de publicarla. Solo para con vulnerabilidades críticas que tengan arreglo.
+    // Primero guarda el informe en JSON (sin parar) y después hace la comprobación que sí detiene el pipeline.
     stage('Seguridad') {
       steps {
+        sh """
+          docker run --rm \\
+            -v /var/run/docker.sock:/var/run/docker.sock \\
+            -v trivy-cache:/root/.cache/ \\
+            aquasec/trivy:0.76.2 image \\
+            --format json \\
+            --severity CRITICAL \\
+            --ignore-unfixed \\
+            ${IMAGEN}:${VERSION} > trivy.json
+        """
         sh """
           docker run --rm \\
             -v /var/run/docker.sock:/var/run/docker.sock \\
@@ -90,12 +105,20 @@ pipeline {
             ${IMAGEN}:${VERSION}
         """
       }
+      post {
+        always {
+          archiveArtifacts artifacts: 'trivy.json', allowEmptyArchive: true
+        }
+      }
     }
 
-    // Publicar: solo si PUBLICAR está activado. El token entra por stdin y Jenkins lo oculta en el log.
+    // Publicar: solo si PUBLICAR está activado y el código viene de main. El token entra por stdin y Jenkins lo oculta en el log.
     stage('Publicar') {
       when {
-        expression { params.PUBLICAR }
+        allOf {
+          expression { params.PUBLICAR }
+          expression { env.GIT_BRANCH == 'origin/main' }
+        }
       }
       steps {
         withCredentials([usernamePassword(
