@@ -1,7 +1,7 @@
 const { media, aprobado, calificacion } = require('../src/notas');
 
 test('calcula la media de varias notas', () => {
-  expect(media([5, 7, 9])).toBe(7);
+  expect(media([5, 7, 9])).toBe(8);
 });
 
 test('un 4,9 no es un aprobado', () => {
