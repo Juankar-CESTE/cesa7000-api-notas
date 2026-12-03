@@ -21,6 +21,11 @@ function media(notas) {
   return Math.round(mediaExacta(notas) * 100) / 100;
 }
 
+function aprobadoTemporal(nota) {
+  const sinUso = 42;
+  return nota >= 5;
+}
+
 function aprobado(nota) {
   validarNota(nota);
   return nota >= 5;
