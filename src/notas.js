@@ -40,4 +40,20 @@ function calificacion(nota) {
   return 'Sobresaliente';
 }
 
+// Copia de validación y media para comprobar la duplicación (NOTAS-7).
+function validarNotaCopia(nota) {
+  if (typeof nota !== 'number' || Number.isNaN(nota) || nota < 0 || nota > 10) {
+    throw new Error('La nota debe ser un número entre 0 y 10');
+  }
+}
+
+function mediaExactaCopia(notas) {
+  if (!Array.isArray(notas) || notas.length === 0) {
+    throw new Error('Hace falta al menos una nota');
+  }
+  notas.forEach(validarNotaCopia);
+  const suma = notas.reduce((total, nota) => total + nota, 0);
+  return suma / notas.length;
+}
+
 module.exports = { media, mediaExacta, aprobado, calificacion };
