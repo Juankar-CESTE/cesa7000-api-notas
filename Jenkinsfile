@@ -126,8 +126,9 @@ pipeline {
             usernameVariable: 'USUARIO',
             passwordVariable: 'TOKEN')]) {
           sh 'echo "$TOKEN" | docker login -u "$USUARIO" --password-stdin'
-          sh "docker push ${IMAGEN}:${VERSION}"
-          sh "docker push ${IMAGEN}:latest"
+          // Comillas simples: Groovy no interpola el contexto de la credencial; el shell expande IMAGEN y VERSION.
+          sh 'docker push "${IMAGEN}:${VERSION}"'
+          sh 'docker push "${IMAGEN}:latest"'
         }
       }
     }
