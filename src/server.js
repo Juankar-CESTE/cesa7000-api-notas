@@ -1,5 +1,5 @@
 const http = require('http');
-const { mediaExacta, media, aprobado, calificacion } = require('./notas');
+const { media, aprobadoMedia, calificacion } = require('./notas');
 
 const PORT = process.env.PORT || 3000;
 
@@ -33,8 +33,7 @@ const server = http.createServer((req, res) => {
     if (url.pathname === '/media') {
       const texto = (leerUnico(url, 'notas') || '').trim();
       const notas = texto === '' ? [] : texto.split(',').map(leerNumero);
-      const exacta = mediaExacta(notas);
-      return responder(res, 200, { media: media(notas), aprobado: aprobado(exacta) });
+      return responder(res, 200, { media: media(notas), aprobado: aprobadoMedia(notas) });
     }
 
     if (url.pathname === '/calificacion') {

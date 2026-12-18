@@ -1,4 +1,4 @@
-const { media, aprobado, calificacion } = require('../src/notas');
+const { media, mediaExacta, aprobado, calificacion } = require('../src/notas');
 
 test('calcula la media de varias notas', () => {
   expect(media([5, 7, 9])).toBe(7);
@@ -23,4 +23,8 @@ test('una nota fuera de 0 a 10 no es válida', () => {
 test('los límites de la escala se califican bien', () => {
   expect(calificacion(0)).toBe('Suspenso');
   expect(calificacion(9)).toBe('Sobresaliente');
+});
+
+test('la suma decimal también admite números en notación exponencial', () => {
+  expect(mediaExacta([1e-7, 0.0000003])).toBe(0.0000002);
 });

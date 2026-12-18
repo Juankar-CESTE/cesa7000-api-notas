@@ -1,4 +1,6 @@
 terraform {
+  required_version = ">= 1.5.0, < 2.0.0"
+
   required_providers {
     docker = {
       source  = "kreuzwerker/docker"
@@ -12,6 +14,14 @@ provider "docker" {}
 resource "docker_image" "api" {
   name         = "notas-terraform-anexo:local"
   keep_locally = true
+
+  # Reconstruir cuando cambie la receta, sus dependencias o el código.
+  triggers = {
+    fuente = sha256(join("", [
+      for archivo in sort(concat(["Dockerfile", "package.json", "package-lock.json"], tolist(fileset("${path.module}/..", "src/**")))) :
+      filesha256("${path.module}/../${archivo}")
+    ]))
+  }
 
   build {
     context = abspath("${path.module}/..")
