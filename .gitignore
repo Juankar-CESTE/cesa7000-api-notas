@@ -5,3 +5,14 @@ coverage/
 reports/
 # Ficheros de entorno con secretos
 .env
+
+# Terraform: directorio local, estado y variables potencialmente sensibles
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
+plan-local
+plan-cambio

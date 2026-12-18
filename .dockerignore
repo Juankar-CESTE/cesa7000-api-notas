@@ -13,3 +13,7 @@ reports
 *.md
 sonar-project.properties
 Jenkinsfile
+# Estado y dependencias locales de Terraform: no forman parte de la imagen.
+infra/.terraform
+infra/*.tfstate*
+infra/*.tfvars*
