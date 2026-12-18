@@ -5,7 +5,7 @@ Esta guía explica cómo conectar la API de notas con el SonarQube que corre en 
 ## Puertos
 
 - **SonarQube en el navegador:** `http://localhost:9001`. El puerto 9000 de tu equipo lo usa Portainer, por eso SonarQube se publica en el 9001.
-- **Dentro de Docker:** Jenkins llega a SonarQube por `http://sonarqube:9000` (nombre del contenedor y puerto interno). Esa dirección no se cambia.
+- **Dentro de Docker:** Jenkins llega a SonarQube por `http://sonarqube:9001` en la red compartida. En el Compose de Jenkins, `SONAR_WEB_PORT=9001` y la publicación es `127.0.0.1:9001:9001`.
 - **Webhook:** SonarQube avisa a Jenkins en `http://jenkins:8080/sonarqube-webhook/`.
 
 ## Clave del proyecto
@@ -26,9 +26,11 @@ Crea el proyecto en SonarQube con esa misma clave.
 4. **Webhook.** En *Administration > Configuration > Webhooks > Create*: nombre `jenkins`, URL `http://jenkins:8080/sonarqube-webhook/`.
 5. **Jenkins** (`http://localhost:8080`):
    - *Manage Jenkins > Credentials*: credencial de tipo *Secret text* con el token, ID `sonar-token`.
-   - *Manage Jenkins > System > SonarQube servers*: nombre `sonarqube`, URL `http://sonarqube:9000`, credencial `sonar-token`.
+   - *Manage Jenkins > System > SonarQube servers*: nombre `sonarqube`, URL `http://sonarqube:9001`, credencial `sonar-token`.
    - *Manage Jenkins > Tools > SonarQube Scanner installations*: nombre `sonar-scanner`, con *Install automatically*.
 6. **Comprobación.** Lanza el pipeline. En la etapa Quality Gate debe aparecer *Quality Gate passed*. Si se queda esperando, revisa el webhook (paso 4) y su columna *Last delivery*.
+
+Desde el contenedor de Jenkins, `docker exec jenkins curl -fsS http://sonarqube:9001/api/system/status` permite comprobar la conexión. El campo `status` vale `UP` cuando el servidor está listo.
 
 ## Si algo falla
 

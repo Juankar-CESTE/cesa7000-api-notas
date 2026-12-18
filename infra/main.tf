@@ -18,7 +18,7 @@ resource "docker_image" "api" {
   # Reconstruir cuando cambie la receta, sus dependencias o el código.
   triggers = {
     fuente = sha256(join("", [
-      for archivo in sort(concat(["Dockerfile", "package.json", "package-lock.json"], tolist(fileset("${path.module}/..", "src/**")))) :
+      for archivo in sort(concat([".dockerignore", "Dockerfile", "package.json", "package-lock.json"], tolist(fileset("${path.module}/..", "src/**")))) :
       filesha256("${path.module}/../${archivo}")
     ]))
   }
